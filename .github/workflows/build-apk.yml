@@ -1,4 +1,3 @@
-
 name: Build CampusCare APK
 
 on:
@@ -15,15 +14,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract CampusCare source
+      - name: Find CampusCare ZIP
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -name 'CampusCare_Android_APK_Starter_Project*.zip' -print -quit)
+          ZIP_FILE=$(find . -maxdepth 1 -type f \
+            -iname '*CampusCare*Starter*Project*.zip' \
+            -print -quit)
+
           if [ -z "$ZIP_FILE" ]; then
-            echo "CampusCare ZIP not found"
+            echo "CampusCare Starter ZIP not found!"
             exit 1
           fi
-          mkdir project
-          unzip "$ZIP_FILE" -d project
+
+          echo "Found: $ZIP_FILE"
+
+      - name: Extract CampusCare source
+        run: |
+          mkdir -p project
+          unzip -o "$(find . -maxdepth 1 -type f \
+            -iname '*CampusCare*Starter*Project*.zip' \
+            -print -quit)" -d project
+
+      - name: Verify Android project
+        run: |
+          if [ ! -f "project/CampusCare_Java_Web/android-app/settings.gradle" ]; then
+            echo "Android project not found!"
+            exit 1
+          fi
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -39,11 +55,23 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build APK
-        run: gradle -p project/android-app assembleDebug
+      - name: Build CampusCare APK
+        run: |
+          gradle -p project/CampusCare_Java_Web/android-app assembleDebug
+
+      - name: Verify APK
+        run: |
+          APK="project/CampusCare_Java_Web/android-app/app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK" ]; then
+            echo "APK build failed!"
+            exit 1
+          fi
+
+          echo "APK successfully generated!"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: CampusCare-debug-APK
-          path: project/android-app/app/build/outputs/apk/debug/app-debug.apk
+          path: project/CampusCare_Java_Web/android-app/app/build/outputs/apk/debug/app-debug.apk
