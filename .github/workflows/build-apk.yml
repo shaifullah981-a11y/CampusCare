@@ -1,0 +1,49 @@
+
+name: Build CampusCare APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract CampusCare source
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -name 'CampusCare_Android_APK_Starter_Project*.zip' -print -quit)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "CampusCare ZIP not found"
+            exit 1
+          fi
+          mkdir project
+          unzip "$ZIP_FILE" -d project
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle -p project/android-app assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CampusCare-debug-APK
+          path: project/android-app/app/build/outputs/apk/debug/app-debug.apk
